@@ -10,6 +10,7 @@ import re
 from typing import Optional
 
 import streamlit as st
+import streamlit.components.v1 as components
 from langdetect import detect, DetectorFactory
 from streamlit_mic_recorder import mic_recorder
 import google.generativeai as genai
@@ -414,8 +415,6 @@ Hatırlamadığın bir şeyi uydurma.
 
 
 # =========================================================
-
-# =========================================================
 # SES İŞLEMLERİ
 # =========================================================
 
@@ -431,16 +430,13 @@ GOOGLE_TTS_VOICE = {
 def get_tts_lang_code(text: str) -> str:
     try:
         code = detect(text)
-        if code.startswith("zh"):
-            return "zh"
-        if code not in GOOGLE_TTS_VOICE:
-            return "tr"
-        return code
+        return "zh" if code.startswith("zh") else code
     except Exception:
         return "tr"
 
 
 def synthesize_tts(text: str, lang_code: str) -> Optional[bytes]:
+
     try:
         lang, voice = GOOGLE_TTS_VOICE.get(
             lang_code,
@@ -474,6 +470,7 @@ def synthesize_tts(text: str, lang_code: str) -> Optional[bytes]:
 
 
 def transcribe_audio(audio_bytes: bytes) -> str:
+
     try:
         client = google.cloud.speech.SpeechClient()
 
@@ -612,6 +609,59 @@ if (
     )
 
     if audio_bytes:
-        st.audio(audio_bytes, format="audio/mp3", autoplay=True)
+        # Chrome'da otomatik oynatmayı dene. Tarayıcı izin vermezse
+        # aynı bileşende görünür bir oynat düğmesi gösterilir.
+        audio_base64 = base64.b64encode(audio_bytes).decode("utf-8")
+
+        audio_html = f"""
+        <!doctype html>
+        <html>
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <style>
+              body {{
+                margin: 0;
+                padding: 8px 0;
+                font-family: sans-serif;
+                color: inherit;
+              }}
+              audio {{ width: 100%; }}
+              #status {{ font-size: 13px; margin-top: 6px; opacity: .8; }}
+            </style>
+          </head>
+          <body>
+            <audio id="sera-audio" controls autoplay playsinline>
+              <source src="data:audio/mp3;base64,{audio_base64}" type="audio/mpeg">
+              Tarayıcın ses oynatmayı desteklemiyor.
+            </audio>
+            <div id="status">Şera konuşmaya hazırlanıyor...</div>
+            <script>
+              const player = document.getElementById('sera-audio');
+              const status = document.getElementById('status');
+
+              async function startPlayback() {{
+                try {{
+                  await player.play();
+                  status.textContent = '🔊 Şera konuşuyor...';
+                }} catch (error) {{
+                  status.textContent = 'Chrome otomatik oynatmayı engelledi. Sesi başlatmak için oynat düğmesine bir kez bas.';
+                }}
+              }}
+
+              player.addEventListener('ended', () => {{
+                status.textContent = '🦴 Şera sözünü tamamladı.';
+              }});
+              player.addEventListener('error', () => {{
+                status.textContent = 'Ses yüklenemedi. Oynatıcıdan tekrar deneyebilirsin.';
+              }});
+
+              startPlayback();
+            </script>
+          </body>
+        </html>
+        """
+
+        components.html(audio_html, height=105, scrolling=False)
 
     st.caption("🦴 Konuşma tamamlandı. Hafıza kontrol edildi.")
