@@ -13,3 +13,11 @@ google-cloud-speech
 google-cloud-texttospeech
 pypdf
 python-docx
+
+streamlit
+streamlit-mic-recorder
+langdetect
+google-generativeai
+google-cloud-speech
+google-cloud-texttospeech
+supabase
