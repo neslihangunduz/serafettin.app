@@ -414,6 +414,8 @@ Hatırlamadığın bir şeyi uydurma.
 
 
 # =========================================================
+
+# =========================================================
 # SES İŞLEMLERİ
 # =========================================================
 
@@ -429,13 +431,16 @@ GOOGLE_TTS_VOICE = {
 def get_tts_lang_code(text: str) -> str:
     try:
         code = detect(text)
-        return "zh" if code.startswith("zh") else code
+        if code.startswith("zh"):
+            return "zh"
+        if code not in GOOGLE_TTS_VOICE:
+            return "tr"
+        return code
     except Exception:
         return "tr"
 
 
 def synthesize_tts(text: str, lang_code: str) -> Optional[bytes]:
-
     try:
         lang, voice = GOOGLE_TTS_VOICE.get(
             lang_code,
@@ -469,7 +474,6 @@ def synthesize_tts(text: str, lang_code: str) -> Optional[bytes]:
 
 
 def transcribe_audio(audio_bytes: bytes) -> str:
-
     try:
         client = google.cloud.speech.SpeechClient()
 
@@ -608,6 +612,6 @@ if (
     )
 
     if audio_bytes:
-        st.audio(audio_bytes, format="audio/mp3")
+        st.audio(audio_bytes, format="audio/mp3", autoplay=True)
 
     st.caption("🦴 Konuşma tamamlandı. Hafıza kontrol edildi.")
